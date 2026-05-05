@@ -14,7 +14,13 @@ style: |
 ---
 
 # Amazon Reviews Analytics Pipeline — Final Presentation
-## Milestones 1→4 & Narrative
+## Milestones 1→4, a Narrative
+
+---
+
+## Selected Project Dataset
+- I chose to use the **Amazon Reviews 2023** dataset by McAuley Labs, available on Hugging Face at:
+- https://huggingface.co/datasets/McAuley-Lab/Amazon-Reviews-2023
 
 ---
 
@@ -26,7 +32,7 @@ style: |
 
 ---
 
-## Timeline (M1 → M4)
+## Timeline
 - **M1 (Proposal):** Defined scope, medallion plan, business decisions (Product Managers, Quality Analysts).
 - **M2 (Pipeline):** Implemented Bronze→Silver→Gold via Databricks CLI; reproducible bootstrap scripts included.
 - **M3 (Profiling):** Exported query profiles and plans; investigated shuffle-heavy joins and aggregation costs.
@@ -34,7 +40,7 @@ style: |
 
 ---
 
-## Data & Scale (facts from repo)
+## Data & Scale
 | Context | Value |
 | :--- | :--- |
 | Electronics subset (planned) | ~27 GB raw JSONL; category-wide ~43.9M reviews |
@@ -43,28 +49,28 @@ style: |
 
 ---
 
-## Medallion: Bronze (what/why)
-- What: Raw JSONL → Delta tables; preserved original payload.
-- Why: Auditability and ability to re-run/repair ingest; added `_ingest_ts` and `_source_file` for traceability.
-- Facts: Bronze keeps raw fields; no semantic drops at ingest.
+## Medallion: Bronze 
+- Raw JSONL → Delta tables; preserved original payload.
+- Auditability and ability to re-run/repair ingest; added `_ingest_ts` and `_source_file` for traceability.
+- Bronze keeps raw fields; no semantic drops at ingest.
 
 ---
 
-## Medallion: Silver (what/why)
-- What: Cleaning contract (dedupe, type enforce, impute, derive features).
-- Why: Ensures a stable, reproducible feature surface for BI and ML.
+## Medallion: Silver 
+- Cleaning contract (dedupe, type enforce, impute, derive features).
+- Ensures a stable, reproducible feature surface for BI and ML.
 - Key ops (from code): dedup by `hash(user_id, asin, timestamp)`, `rating` clipped to [1,5], `price_usd` median-imputed, `store` → `UNKNOWN`.
 
 ---
 
-## Medallion: Gold (BI vs ML)
+## Medallion: Gold
 - Gold-BI: aggregated to `(asin, year_month)` for dashboards (monthly volume, median helpful, rating drift).
 - Gold-ML: flattened per-`review_id` feature vectors for training; retains `review_id`, `asin`, `parent_asin`, `user_id` for tracing.
 - Note: review text was not preserved as full token arrays in Gold-ML (only lightweight signals like length).
 
 ---
 
-## Query Profiling — Representative Findings (M3)
+## Query Profiling — Representative Findings
 - Q1 (Silver join): heavy read rows (~45M), operators showed joins and exchanges in profile exports.
 - Q2 (Gold-BI agg): aggregate/group-by dominated by shuffle before final merge.
 - Q3 (Gold-ML window): window functions (percentile) introduced partition ordering costs.
@@ -79,7 +85,7 @@ style: |
 
 ---
 
-## ML Setup (M4 pivot — concise)
+## ML Setup
 - Features used: `rating`, `rating_sq`, `review_length_chars`, `verified_purchase`, `price_usd` (imputed), `store` (label-encoded).
 - Target: `helpful_review` = 1 if helpful votes in top quartile within category-month.
 - Split: 80/20 `train_test_split()` with `stratify=y` to preserve class ratio.
@@ -87,7 +93,7 @@ style: |
 
 ---
 
-## ML Results & Hardware (concise)
+## ML Results & Hardware 
 | Engine | Flag | Time |
 | :--- | :---: | :---: |
 | CPU baseline | `device="cpu"` | 7.99 s |
@@ -105,7 +111,7 @@ style: |
 
 ---
 
-## Repro & Evidence (where to look in repo)
+## Repro & Evidence
 - Bootstrap + reproduce: `milestone2/code/databricks/run_milestone2_bootstrap_any_account.py`
 - Query profiles & plans: `milestone3/profile_exports/` (explain.txt & .profile.json)
 - ML training & timing: `milestone4/code/` and `milestone4/REPORT_M4.md`
@@ -113,10 +119,16 @@ style: |
 
 ---
 
-## Appendix: Suggested Next Steps (concise)
+## Appendix: Suggested Next Steps
 1. Re-run Silver to compute and persist NLP embeddings (sentence-BERT) for each review.
 2. Retrain Gold-ML including embedding vectors (or PCA reduced vectors) and re-evaluate fairness across short/long review strata.
 3. If cloud GPU access is available, re-run end-to-end on Databricks GPU cluster and compare end-to-end reproducibility to local runs.
+
+---
+
+## Github Repo Link
+- https://github.com/jwm-dev/big_data_final/tree/main
+- Available as reference, should contain all necessary artifacts for reproduction.
 
 ---
 
