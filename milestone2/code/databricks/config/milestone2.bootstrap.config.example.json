@@ -1,0 +1,13 @@
+{
+  "profile": "DEFAULT",
+  "workspace_root": "/Shared/bigdata/m2_bootstrap",
+  "catalog": "workspace",
+  "schema": "hw2_etl_pipeline",
+  "volume": "amazon_reviews",
+  "category": "Electronics",
+  "overwrite_download": "false",
+  "existing_cluster_id": "",
+  "new_cluster": null,
+  "poll_interval_seconds": 20,
+  "max_wait_minutes": 180
+}

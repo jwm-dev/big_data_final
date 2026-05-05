@@ -1,0 +1,87 @@
+== Physical Plan ==
+AdaptiveSparkPlan (15)
++- == Initial Plan ==
+   ColumnarToRow (14)
+   +- PhotonResultStage (13)
+      +- PhotonAgg (12)
+         +- PhotonShuffleExchangeSource (11)
+            +- PhotonShuffleMapStage (10)
+               +- PhotonShuffleExchangeSink (9)
+                  +- PhotonAgg (8)
+                     +- PhotonProject (7)
+                        +- PhotonBroadcastHashJoin LeftOuter (6)
+                           :- PhotonScan parquet workspace.hw2_etl_pipeline.silver_reviews (1)
+                           +- PhotonShuffleExchangeSource (5)
+                              +- PhotonShuffleMapStage (4)
+                                 +- PhotonShuffleExchangeSink (3)
+                                    +- PhotonScan parquet workspace.hw2_etl_pipeline.silver_meta (2)
+
+
+(1) PhotonScan parquet workspace.hw2_etl_pipeline.silver_reviews
+Output [2]: [parent_asin#14766, rating#14767]
+Location: PreparedDeltaFileIndex [s3://dbstorage-prod-roveb/uc/65ce5008-53e0-4186-abf4-3ecf621dfb72/e8b4c4a8-6a79-40a2-bfae-7be801e99ffb/__unitystorage/catalogs/62d8085a-33c2-4284-824f-7948bff3d0b5/tables/d169ff8c-8aed-4bd2-af4c-b4ff1d01fee3]
+ReadSchema: struct<parent_asin:string,rating:double>
+
+(2) PhotonScan parquet workspace.hw2_etl_pipeline.silver_meta
+Output [2]: [parent_asin#14787, store#14792]
+Location: PreparedDeltaFileIndex [s3://dbstorage-prod-roveb/uc/65ce5008-53e0-4186-abf4-3ecf621dfb72/e8b4c4a8-6a79-40a2-bfae-7be801e99ffb/__unitystorage/catalogs/62d8085a-33c2-4284-824f-7948bff3d0b5/tables/ddb5d63d-b36c-46d5-b9cb-92327e83e1d5]
+ReadSchema: struct<parent_asin:string,store:string>
+RequiredDataFilters: [isnotnull(parent_asin#14787)]
+
+(3) PhotonShuffleExchangeSink
+Input [2]: [parent_asin#14787, store#14792]
+Arguments: SinglePartition
+
+(4) PhotonShuffleMapStage
+Input [2]: [parent_asin#14787, store#14792]
+Arguments: EXECUTOR_BROADCAST, [id=#13921]
+
+(5) PhotonShuffleExchangeSource
+Input [2]: [parent_asin#14787, store#14792]
+
+(6) PhotonBroadcastHashJoin
+Left keys [1]: [parent_asin#14766]
+Right keys [1]: [parent_asin#14787]
+Join type: LeftOuter
+Join condition: None
+
+(7) PhotonProject
+Input [4]: [parent_asin#14766, rating#14767, parent_asin#14787, store#14792]
+Arguments: [rating#14767, store#14792]
+
+(8) PhotonAgg
+Input [2]: [rating#14767, store#14792]
+Arguments: [partial_count(1) AS count#14814L, partial_avg(rating#14767) AS (sum#14817, count#14818L), partial_avg(UnscaledValue(CASE WHEN isnull(store#14792) THEN 1.0 ELSE 0.0 END)) AS (sum#14821, count#14822L), partial_max(2026-04-13 02:58:11.326597) AS max#14824], [count#14813L, sum#14815, count#14816L, sum#14819, count#14820L, max#14823], [count#14814L, sum#14817, count#14818L, sum#14821, count#14822L, max#14824], false
+
+(9) PhotonShuffleExchangeSink
+Input [6]: [count#14814L, sum#14817, count#14818L, sum#14821, count#14822L, max#14824]
+Arguments: SinglePartition
+
+(10) PhotonShuffleMapStage
+Input [6]: [count#14814L, sum#14817, count#14818L, sum#14821, count#14822L, max#14824]
+Arguments: ENSURE_REQUIREMENTS, [id=#13930]
+
+(11) PhotonShuffleExchangeSource
+Input [6]: [count#14814L, sum#14817, count#14818L, sum#14821, count#14822L, max#14824]
+
+(12) PhotonAgg
+Input [6]: [count#14814L, sum#14817, count#14818L, sum#14821, count#14822L, max#14824]
+Arguments: [finalmerge_count(merge count#14814L) AS count(1)#14793L, finalmerge_avg(merge sum#14817, count#14818L) AS avg(rating)#14794, finalmerge_avg(merge sum#14821, count#14822L) AS avg(unscaledvalue(CASE WHEN (store IS NULL) THEN 1.0 ELSE 0.0 END))#14795, finalmerge_max(merge max#14824) AS max(TIMESTAMP '2026-04-13 02:58:11.326597')#14796], [count(1)#14793L, avg(rating)#14794, avg(unscaledvalue(CASE WHEN (store IS NULL) THEN 1.0 ELSE 0.0 END))#14795, max(TIMESTAMP '2026-04-13 02:58:11.326597')#14796], [count(1)#14793L AS row_count#14753L, avg(rating)#14794 AS avg_rating#14754, cast((avg(unscaledvalue(CASE WHEN (store IS NULL) THEN 1.0 ELSE 0.0 END))#14795 / 10.0) as decimal(6,5)) AS pct_missing_store#14755, max(TIMESTAMP '2026-04-13 02:58:11.326597')#14796 AS run_ts#14756], true
+
+(13) PhotonResultStage
+Input [4]: [row_count#14753L, avg_rating#14754, pct_missing_store#14755, run_ts#14756]
+
+(14) ColumnarToRow
+Input [4]: [row_count#14753L, avg_rating#14754, pct_missing_store#14755, run_ts#14756]
+
+(15) AdaptiveSparkPlan
+Output [4]: [row_count#14753L, avg_rating#14754, pct_missing_store#14755, run_ts#14756]
+Arguments: isFinalPlan=false
+
+
+== Photon Explanation ==
+The query is fully supported by Photon.
+== Optimizer Statistics (table names per statistics state) ==
+  missing = 
+  partial = 
+  full    = silver_meta, silver_reviews

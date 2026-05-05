@@ -1,0 +1,87 @@
+== Physical Plan ==
+AdaptiveSparkPlan (13)
++- == Initial Plan ==
+   HashAggregate (12)
+   +- Exchange (11)
+      +- HashAggregate (10)
+         +- Window (9)
+            +- ColumnarToRow (8)
+               +- PhotonResultStage (7)
+                  +- PhotonSort (6)
+                     +- PhotonShuffleExchangeSource (5)
+                        +- PhotonShuffleMapStage (4)
+                           +- PhotonShuffleExchangeSink (3)
+                              +- PhotonProject (2)
+                                 +- PhotonScan parquet workspace.hw2_etl_pipeline.silver_reviews_enriched (1)
+
+
+(1) PhotonScan parquet workspace.hw2_etl_pipeline.silver_reviews_enriched
+Output [2]: [helpful_vote_capped#15315, year_month#15332]
+Location: PreparedDeltaFileIndex [s3://dbstorage-prod-roveb/uc/65ce5008-53e0-4186-abf4-3ecf621dfb72/e8b4c4a8-6a79-40a2-bfae-7be801e99ffb/__unitystorage/catalogs/62d8085a-33c2-4284-824f-7948bff3d0b5/tables/722c2b91-ccac-4af6-acff-8e7fead5c07b]
+ReadSchema: struct<helpful_vote_capped:int,year_month:string>
+
+(2) PhotonProject
+Input [2]: [helpful_vote_capped#15315, year_month#15332]
+Arguments: [year_month#15332, helpful_vote_capped#15315]
+
+(3) PhotonShuffleExchangeSink
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+Arguments: hashpartitioning(year_month#15332, 16)
+
+(4) PhotonShuffleMapStage
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+Arguments: ENSURE_REQUIREMENTS, [id=#14981]
+
+(5) PhotonShuffleExchangeSource
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+
+(6) PhotonSort
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+Arguments: [year_month#15332 ASC NULLS FIRST]
+
+(7) PhotonResultStage
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+
+(8) ColumnarToRow
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+
+(9) Window
+Input [2]: [year_month#15332, helpful_vote_capped#15315]
+Arguments: [helpful_vote_capped#15315, percentile_approx(helpful_vote_capped#15315, 0.75, 10000, 0, 0) windowspecdefinition(year_month#15332, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS month_helpful_p75#15278], [year_month#15332]
+
+(10) HashAggregate
+Input [2]: [helpful_vote_capped#15315, month_helpful_p75#15278]
+Keys: []
+Functions [3]: [partial_count(1) AS count#15348L, partial_sum(CASE WHEN (helpful_vote_capped#15315 >= month_helpful_p75#15278) THEN 1 ELSE 0 END) AS sum#15350L, partial_max(2026-04-13 02:58:41.380039) AS max#15352]
+Aggregate Attributes [3]: [count#15347L, sum#15349L, max#15351]
+Results [3]: [count#15348L, sum#15350L, max#15352]
+
+(11) Exchange
+Input [3]: [count#15348L, sum#15350L, max#15352]
+Arguments: SinglePartition, ENSURE_REQUIREMENTS, [plan_id=14997]
+
+(12) HashAggregate
+Input [3]: [count#15348L, sum#15350L, max#15352]
+Keys: []
+Functions [3]: [finalmerge_count(merge count#15348L) AS count(1)#15334L, finalmerge_sum(merge sum#15350L) AS sum(CASE WHEN (helpful_vote_capped >= month_helpful_p75) THEN 1 ELSE 0 END)#15337L, finalmerge_max(merge max#15352) AS max(TIMESTAMP '2026-04-13 02:58:41.380039')#15335]
+Aggregate Attributes [3]: [count(1)#15334L, sum(CASE WHEN (helpful_vote_capped >= month_helpful_p75) THEN 1 ELSE 0 END)#15337L, max(TIMESTAMP '2026-04-13 02:58:41.380039')#15335]
+Results [3]: [count(1)#15334L AS feature_rows#15275L, sum(CASE WHEN (helpful_vote_capped >= month_helpful_p75) THEN 1 ELSE 0 END)#15337L AS helpful_positive#15276L, max(TIMESTAMP '2026-04-13 02:58:41.380039')#15335 AS run_ts#15277]
+
+(13) AdaptiveSparkPlan
+Output [3]: [feature_rows#15275L, helpful_positive#15276L, run_ts#15277]
+Arguments: isFinalPlan=false
+
+
+== Photon Explanation ==
+Photon does not fully support the query because:
+
+	percentile_approx(helpful_vote_capped#15315, 0.75, 10000, 0, 0) is not supported:
+		Unsupported aggregation function percentile_approx for aggregation mode: Complete.
+
+Reference node:
+	Window [helpful_vote_capped#15315, percentile_approx(helpful_vote_capped#15315, 0.75, 10000, 0, 0) windowspecdefinition(year_month#15332, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS month_helpful_p75#15278], [year_month#15332]
+
+== Optimizer Statistics (table names per statistics state) ==
+  missing = 
+  partial = 
+  full    = silver_reviews_enriched

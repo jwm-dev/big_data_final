@@ -1,0 +1,24 @@
+{
+  "profile": "jwm-dev",
+  "workspace_id": "7474656167964671",
+  "warehouse_id": "78d6d509e7648062",
+  "generated_at_utc": "2026-04-13T02:58:57.768820+00:00",
+  "exported_files": {
+    "q1_before": {
+      "json": "profile_exports/q1_silver_before.profile.json",
+      "txt": "profile_exports/q1_silver_before.explain.txt"
+    },
+    "q2": {
+      "json": "profile_exports/q2_gold_bi.profile.json",
+      "txt": "profile_exports/q2_gold_bi.explain.txt"
+    },
+    "q3": {
+      "json": "profile_exports/q3_gold_ml.profile.json",
+      "txt": "profile_exports/q3_gold_ml.explain.txt"
+    },
+    "q1_after": {
+      "json": "profile_exports/q1_silver_after_broadcast.profile.json",
+      "txt": "profile_exports/q1_silver_after_broadcast.explain.txt"
+    }
+  }
+}
